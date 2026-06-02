@@ -1,0 +1,103 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(ownerId) {
+      return request.auth.uid == ownerId;
+    }
+
+    function isValidTrip(data) {
+      return data.keys().hasAll(['title', 'ownerId', 'createdAt', 'updatedAt']) &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 100 &&
+             data.ownerId == request.auth.uid &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             (data.get('destination', '') is string) &&
+             (data.get('startDate', null) == null || data.startDate is timestamp) &&
+             (data.get('endDate', null) == null || data.endDate is timestamp);
+    }
+
+    match /trips/{tripId} {
+      allow get: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                    isValidId(tripId) &&
+                    isValidTrip(incoming()) &&
+                    incoming().createdAt == request.time &&
+                    incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+                    existing().ownerId == request.auth.uid &&
+                    isValidTrip(incoming()) &&
+                    incoming().createdAt == existing().createdAt &&
+                    incoming().ownerId == existing().ownerId &&
+                    incoming().updatedAt == request.time &&
+                    incoming().diff(existing()).affectedKeys().hasOnly([
+                      'title', 'destination', 'startDate', 'endDate', 'updatedAt'
+                    ]);
+
+      allow delete: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      match /items/{itemId} {
+        function getTrip() {
+          return get(/databases/$(database)/documents/trips/$(tripId)).data;
+        }
+
+        function isValidItem(data) {
+          return data.keys().hasAll(['type', 'title', 'createdAt', 'updatedAt']) &&
+                 data.type in ['stop', 'flight', 'hotel', 'restaurant', 'car_rental'] &&
+                 data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+                 data.createdAt is timestamp &&
+                 data.updatedAt is timestamp &&
+                 (data.get('cost', 0) is number) &&
+                 (data.get('date', null) == null || data.date is timestamp) &&
+                 (data.get('lat', null) == null || data.lat is number) &&
+                 (data.get('lng', null) == null || data.lng is number) &&
+                 (data.get('address', '') is string) &&
+                 (data.get('notes', '') is string);
+        }
+
+        allow get: if isSignedIn() && getTrip().ownerId == request.auth.uid;
+        allow list: if isSignedIn() && getTrip().ownerId == request.auth.uid;
+
+        allow create: if isSignedIn() &&
+                      isValidId(itemId) &&
+                      getTrip().ownerId == request.auth.uid &&
+                      isValidItem(incoming()) &&
+                      incoming().createdAt == request.time &&
+                      incoming().updatedAt == request.time;
+
+        allow update: if isSignedIn() &&
+                      getTrip().ownerId == request.auth.uid &&
+                      isValidItem(incoming()) &&
+                      incoming().createdAt == existing().createdAt &&
+                      incoming().updatedAt == request.time &&
+                      incoming().diff(existing()).affectedKeys().hasOnly([
+                        'type', 'title', 'cost', 'date', 'lat', 'lng', 'address', 'notes', 'updatedAt'
+                      ]);
+
+        allow delete: if isSignedIn() && getTrip().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

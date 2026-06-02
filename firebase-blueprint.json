@@ -1,0 +1,47 @@
+{
+  "entities": {
+    "Trip": {
+      "title": "Trip",
+      "description": "A trip planned by a user",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "destination": { "type": "string" },
+        "startDate": { "type": "number" },
+        "endDate": { "type": "number" },
+        "ownerId": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["title", "ownerId", "createdAt", "updatedAt"]
+    },
+    "TripItem": {
+      "title": "Trip Item",
+      "description": "An item in a trip like a flight, hotel, stop, etc.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["stop", "flight", "hotel", "restaurant", "car_rental"] },
+        "title": { "type": "string" },
+        "cost": { "type": "number" },
+        "date": { "type": "number" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "address": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["type", "title", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "trips": {
+      "schema": { "$ref": "#/entities/Trip" },
+      "description": "All trips"
+    },
+    "trips/{tripId}/items": {
+      "schema": { "$ref": "#/entities/TripItem" },
+      "description": "Items for a specific trip"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Trip Planner",
+  "description": "App per pianificare viaggi con integrazione Google Maps, Calendar e Sheets per l'esportazione delle spese.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
