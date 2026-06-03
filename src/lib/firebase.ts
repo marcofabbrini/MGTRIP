@@ -3,12 +3,21 @@ import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, User 
 import { getFirestore, initializeFirestore, persistentLocalCache } from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
-export const db = initializeFirestore(app, {
-  databaseId: (firebaseConfig as any).firestoreDatabaseId,
-  localCache: persistentLocalCache(),
-});
-export const auth = getAuth(app);
+let auth: any;
+let db: any;
+
+try {
+  const app = initializeApp(firebaseConfig);
+  db = initializeFirestore(app, {
+    databaseId: (firebaseConfig as any).firestoreDatabaseId,
+    localCache: persistentLocalCache(),
+  } as any);
+  auth = getAuth(app);
+} catch (e) {
+  console.error("Firebase init error", e);
+}
+
+export { auth, db };
 
 const provider = new GoogleAuthProvider();
 // Request Workspace scopes

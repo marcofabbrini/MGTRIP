@@ -1,13 +1,13 @@
 import { getAccessToken } from './firebase';
-import { Trip, TripItem } from '../types';
+import { Trip, TripElement } from '../types';
 
-export const exportToGoogleCalendar = async (trip: Trip, items: TripItem[]) => {
+export const exportToGoogleCalendar = async (trip: Trip, items: TripElement[]) => {
   const token = await getAccessToken();
   if (!token) throw new Error('Google access token not available. Please sign in again.');
 
-  const events = items.filter(item => item.date).map(item => {
+  const events = items.filter(item => item.date || item.departureTime).map(item => {
     // Basic conversion to a 1 hour event since we only have date/time
-    let start = new Date(item.date!);
+    let start = new Date((item.date || item.departureTime)!);
     let end = new Date(start.getTime() + 60 * 60 * 1000);
     
     return {
@@ -38,7 +38,7 @@ export const exportToGoogleCalendar = async (trip: Trip, items: TripItem[]) => {
   return successCount;
 };
 
-export const exportToGoogleSheets = async (trip: Trip, items: TripItem[]) => {
+export const exportToGoogleSheets = async (trip: Trip, items: TripElement[]) => {
   const token = await getAccessToken();
   if (!token) throw new Error('Google access token not available. Please sign in again.');
 
